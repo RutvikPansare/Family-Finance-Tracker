@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Ghar Kharcha"
+version = "1.0.0"
+id = "artifacts/ghar-kharcha"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 18386
+
+[services.development]
+run = "pnpm --filter @workspace/ghar-kharcha run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ghar-kharcha", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/ghar-kharcha", "run", "serve" ]
+
+[services.env]
+PORT = "18386"
+BASE_PATH = "/"
