@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Family {
+  id      Int      @id @default(autoincrement())
+  name    String
+  members Member[]
+}
+
+model Member {
+  id            Int            @id @default(autoincrement())
+  name          String
+  familyId      Int
+  family        Family         @relation(fields: [familyId], references: [id])
+  expenses      Expense[]
+  contributions Contribution[]
+}
+
+model Expense {
+  id        Int         @id @default(autoincrement())
+  amount    Float
+  category  String
+  type      ExpenseType
+  paidById  Int
+  paidBy    Member      @relation(fields: [paidById], references: [id])
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+enum ExpenseType {
+  household
+  shared
+  personal
+}
+
+model Contribution {
+  id        Int      @id @default(autoincrement())
+  amount    Float
+  memberId  Int
+  member    Member   @relation(fields: [memberId], references: [id])
+  note      String?
+  createdAt DateTime @default(now())
+}
