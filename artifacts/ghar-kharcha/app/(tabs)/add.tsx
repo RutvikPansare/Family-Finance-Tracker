@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Alert,
   Platform,
@@ -15,13 +15,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/context/AppContext";
-import { ALL_CATEGORIES, CATEGORY_LABELS, CategoryIcon } from "@/components/CategoryIcon";
+import { ALL_CATEGORIES, CATEGORY_LABELS } from "@/components/CategoryIcon";
 import type { Category } from "@/context/AppContext";
 
 export default function AddExpenseScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { addExpense, members, pools } = useApp();
+  const amountRef = useRef<TextInput>(null);
 
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
@@ -56,15 +57,6 @@ export default function AddExpenseScreen() {
     router.replace("/(tabs)/");
   };
 
-  const inputStyle = [
-    styles.input,
-    {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      color: colors.foreground,
-    },
-  ];
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -75,36 +67,60 @@ export default function AddExpenseScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.heading, { color: colors.foreground }]}>Add Expense</Text>
+        {/* Header */}
+        <Text style={[styles.heading, { color: colors.foreground }]}>
+          Add Expense
+        </Text>
 
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Title</Text>
+        {/* Large amount input — fintech style */}
+        <View
+          style={[
+            styles.amountBlock,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.rupeeSign, { color: colors.mutedForeground }]}>₹</Text>
           <TextInput
-            style={inputStyle}
+            ref={amountRef}
+            style={[styles.amountInput, { color: colors.foreground }]}
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="0"
+            placeholderTextColor={colors.muted}
+            keyboardType="numeric"
+            returnKeyType="done"
+            autoFocus
+          />
+        </View>
+
+        {/* Title */}
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>
+            TITLE
+          </Text>
+          <TextInput
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                color: colors.foreground,
+              },
+            ]}
             value={title}
             onChangeText={setTitle}
-            placeholder="e.g. Monthly groceries"
+            placeholder="e.g. Monthly groceries, Electricity..."
             placeholderTextColor={colors.mutedForeground}
             returnKeyType="next"
           />
         </View>
 
+        {/* Category */}
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Amount (₹)</Text>
-          <TextInput
-            style={inputStyle}
-            value={amount}
-            onChangeText={setAmount}
-            placeholder="0"
-            placeholderTextColor={colors.mutedForeground}
-            keyboardType="numeric"
-            returnKeyType="done"
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Category</Text>
-          <View style={styles.grid}>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>
+            CATEGORY
+          </Text>
+          <View style={styles.chipGrid}>
             {ALL_CATEGORIES.map((cat) => {
               const selected = category === cat;
               return (
@@ -117,17 +133,16 @@ export default function AddExpenseScreen() {
                   style={[
                     styles.catChip,
                     {
-                      backgroundColor: selected ? colors.primary + "18" : colors.card,
+                      backgroundColor: selected ? colors.primary : colors.card,
                       borderColor: selected ? colors.primary : colors.border,
                     },
                   ]}
                   activeOpacity={0.7}
                 >
-                  <CategoryIcon category={cat} size={14} />
                   <Text
                     style={[
                       styles.catChipText,
-                      { color: selected ? colors.primary : colors.mutedForeground },
+                      { color: selected ? colors.primaryForeground : colors.mutedForeground },
                     ]}
                   >
                     {CATEGORY_LABELS[cat]}
@@ -138,11 +153,13 @@ export default function AddExpenseScreen() {
           </View>
         </View>
 
-        {/* Pool selector */}
+        {/* Pool picker */}
         {pools.length > 0 && (
           <View style={styles.field}>
-            <Text style={[styles.label, { color: colors.mutedForeground }]}>Pool</Text>
-            <View style={styles.memberRow}>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>
+              POOL
+            </Text>
+            <View style={styles.chipRow}>
               {pools.map((p) => {
                 const selected = poolId === p.id;
                 return (
@@ -168,8 +185,12 @@ export default function AddExpenseScreen() {
                     />
                     <Text
                       style={[
-                        styles.memberChipText,
-                        { color: selected ? colors.primaryForeground : colors.foreground },
+                        styles.chipText,
+                        {
+                          color: selected
+                            ? colors.primaryForeground
+                            : colors.foreground,
+                        },
                       ]}
                     >
                       {p.name}
@@ -181,9 +202,12 @@ export default function AddExpenseScreen() {
           </View>
         )}
 
+        {/* Paid By */}
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>Paid By</Text>
-          <View style={styles.memberRow}>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>
+            PAID BY
+          </Text>
+          <View style={styles.chipRow}>
             {members.map((m) => {
               const selected = paidBy === m.id;
               return (
@@ -204,18 +228,22 @@ export default function AddExpenseScreen() {
                 >
                   <View
                     style={[
-                      styles.memberAvatar,
+                      styles.chipAvatar,
                       {
                         backgroundColor: selected
-                          ? colors.primaryForeground + "33"
+                          ? "rgba(255,255,255,0.25)"
                           : colors.muted,
                       },
                     ]}
                   >
                     <Text
                       style={[
-                        styles.memberAvatarText,
-                        { color: selected ? colors.primaryForeground : colors.foreground },
+                        styles.chipAvatarText,
+                        {
+                          color: selected
+                            ? colors.primaryForeground
+                            : colors.foreground,
+                        },
                       ]}
                     >
                       {m.avatar}
@@ -223,8 +251,12 @@ export default function AddExpenseScreen() {
                   </View>
                   <Text
                     style={[
-                      styles.memberChipText,
-                      { color: selected ? colors.primaryForeground : colors.foreground },
+                      styles.chipText,
+                      {
+                        color: selected
+                          ? colors.primaryForeground
+                          : colors.foreground,
+                      },
                     ]}
                   >
                     {m.name}
@@ -235,12 +267,21 @@ export default function AddExpenseScreen() {
           </View>
         </View>
 
+        {/* Note */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.mutedForeground }]}>
-            Note (optional)
+            NOTE (OPTIONAL)
           </Text>
           <TextInput
-            style={[inputStyle, styles.noteInput]}
+            style={[
+              styles.input,
+              styles.noteInput,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                color: colors.foreground,
+              },
+            ]}
             value={note}
             onChangeText={setNote}
             placeholder="Any additional details..."
@@ -251,13 +292,14 @@ export default function AddExpenseScreen() {
           />
         </View>
 
+        {/* Submit button */}
         <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: colors.primary }]}
+          style={[styles.submitBtn, { backgroundColor: colors.primary }]}
           onPress={handleAdd}
           activeOpacity={0.85}
         >
-          <Feather name="check" size={20} color={colors.primaryForeground} />
-          <Text style={[styles.addBtnText, { color: colors.primaryForeground }]}>
+          <Feather name="check-circle" size={20} color={colors.primaryForeground} />
+          <Text style={[styles.submitText, { color: colors.primaryForeground }]}>
             Add Expense
           </Text>
         </TouchableOpacity>
@@ -269,22 +311,48 @@ export default function AddExpenseScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { paddingHorizontal: 20 },
+
   heading: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
     marginBottom: 24,
   },
-  field: { marginBottom: 20 },
+
+  /* Amount block */
+  amountBlock: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    marginBottom: 24,
+  },
+  rupeeSign: {
+    fontSize: 36,
+    fontFamily: "Inter_300Light",
+    marginRight: 8,
+    marginTop: 4,
+  },
+  amountInput: {
+    flex: 1,
+    fontSize: 52,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: -1,
+    paddingVertical: 8,
+  },
+
+  /* Field */
+  field: { marginBottom: 22 },
   label: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    textTransform: "uppercase",
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
     letterSpacing: 0.8,
     marginBottom: 10,
   },
   input: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 14,
     fontSize: 16,
     fontFamily: "Inter_400Regular",
@@ -293,25 +361,26 @@ const styles = StyleSheet.create({
     minHeight: 80,
     paddingTop: 14,
   },
-  grid: {
+
+  /* Category chips (compact grid) */
+  chipGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 8,
   },
   catChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 22,
     borderWidth: 1.5,
   },
   catChipText: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
   },
-  memberRow: {
+
+  /* Member/pool chips */
+  chipRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
@@ -325,31 +394,33 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1.5,
   },
-  memberAvatar: {
+  chipAvatar: {
     width: 28,
     height: 28,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  memberAvatarText: {
-    fontSize: 13,
+  chipAvatarText: {
+    fontSize: 12,
     fontFamily: "Inter_700Bold",
   },
-  memberChipText: {
+  chipText: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
   },
-  addBtn: {
+
+  /* Submit */
+  submitBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    padding: 18,
-    borderRadius: 16,
+    paddingVertical: 18,
+    borderRadius: 18,
     marginTop: 8,
   },
-  addBtnText: {
+  submitText: {
     fontSize: 17,
     fontFamily: "Inter_700Bold",
   },
