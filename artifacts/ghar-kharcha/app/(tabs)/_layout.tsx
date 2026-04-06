@@ -20,6 +20,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "plus.circle", selected: "plus.circle.fill" }} />
         <Label>Add</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="spending">
+        <Icon sf={{ default: "chart.pie", selected: "chart.pie.fill" }} />
+        <Label>Spending</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <Icon sf={{ default: "clock", selected: "clock.fill" }} />
         <Label>History</Label>
@@ -91,6 +95,18 @@ function ClassicTabLayout() {
               <SymbolView name="plus.circle" tintColor={color} size={24} />
             ) : (
               <Feather name="plus-circle" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="spending"
+        options={{
+          title: "Spending",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="chart.pie" tintColor={color} size={24} />
+            ) : (
+              <Feather name="pie-chart" size={22} color={color} />
             ),
         }}
       />
