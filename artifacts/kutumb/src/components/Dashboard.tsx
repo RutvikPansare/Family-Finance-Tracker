@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+type MemberRole = "primary_earner" | "household_manager" | "contributor" | "dependent";
+
 type Member = {
   id: number;
   name: string;
+  role: MemberRole;
   familyId: number;
   contributions: { amount: number }[];
   expenses: { amount: number }[];
@@ -29,7 +32,7 @@ type Contribution = {
   member: { id: number; name: string };
 };
 
-type Family = { id: number; name: string; members: { id: number; name: string }[] } | null;
+type Family = { id: number; name: string; members: { id: number; name: string; role: MemberRole }[] } | null;
 
 interface Props {
   family: Family;
@@ -46,6 +49,20 @@ const TYPE_COLORS: Record<string, string> = {
   household: "bg-blue-100 text-blue-700",
   shared: "bg-purple-100 text-purple-700",
   personal: "bg-orange-100 text-orange-700",
+};
+
+const ROLE_LABELS: Record<MemberRole, string> = {
+  primary_earner: "Primary Earner",
+  household_manager: "Household Manager",
+  contributor: "Contributor",
+  dependent: "Dependent",
+};
+
+const ROLE_COLORS: Record<MemberRole, string> = {
+  primary_earner: "bg-emerald-100 text-emerald-700",
+  household_manager: "bg-sky-100 text-sky-700",
+  contributor: "bg-violet-100 text-violet-700",
+  dependent: "bg-gray-100 text-gray-500",
 };
 
 export default function Dashboard({ family, members, expenses, contributions }: Props) {
@@ -77,6 +94,13 @@ export default function Dashboard({ family, members, expenses, contributions }: 
     totalContrib: m.contributions.reduce((s, c) => s + c.amount, 0),
     totalPaid: m.expenses.reduce((s, e) => s + e.amount, 0),
   }));
+
+  const now = new Date();
+  const thisMonthExpenses = expenses.filter((e) => {
+    const d = new Date(e.createdAt);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+  const totalThisMonth = thisMonthExpenses.reduce((s, e) => s + e.amount, 0);
 
   async function handleAddExpense(e: React.FormEvent) {
     e.preventDefault();
@@ -159,10 +183,10 @@ export default function Dashboard({ family, members, expenses, contributions }: 
         </div>
       </div>
 
-      {/* Per-member contributions */}
+      {/* Per-member contributions with roles */}
       <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-200 mb-8">
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
-          Contributions per Member
+          Members &amp; Contributions
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {memberTotals.map((m) => (
@@ -171,10 +195,69 @@ export default function Dashboard({ family, members, expenses, contributions }: 
                 {m.name.charAt(0)}
               </div>
               <p className="font-semibold text-gray-800 text-sm">{m.name}</p>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mb-1 ${ROLE_COLORS[m.role]}`}>
+                {ROLE_LABELS[m.role]}
+              </span>
               <p className="text-green-600 font-bold">{fmt(m.totalContrib)}</p>
               <p className="text-xs text-gray-400">paid {fmt(m.totalPaid)}</p>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Insights */}
+      <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-200 mb-8">
+        <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
+          Insights
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* Monthly spending */}
+          <div className="bg-red-50 rounded-lg p-4">
+            <p className="text-xs text-red-500 font-medium uppercase tracking-wide mb-1">
+              Spending This Month
+            </p>
+            <p className="text-2xl font-bold text-red-600">{fmt(totalThisMonth)}</p>
+            <p className="text-xs text-gray-400 mt-1">
+              {thisMonthExpenses.length} expense{thisMonthExpenses.length !== 1 ? "s" : ""} in{" "}
+              {now.toLocaleString("en-IN", { month: "long" })} {now.getFullYear()}
+            </p>
+          </div>
+
+          {/* Contribution breakdown */}
+          <div>
+            <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mb-3">
+              Contribution Breakdown
+            </p>
+            {totalContributions === 0 ? (
+              <p className="text-sm text-gray-400">No contributions yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {memberTotals
+                  .filter((m) => m.totalContrib > 0)
+                  .sort((a, b) => b.totalContrib - a.totalContrib)
+                  .map((m) => {
+                    const pct = Math.round((m.totalContrib / totalContributions) * 100);
+                    return (
+                      <div key={m.id}>
+                        <div className="flex items-center justify-between text-sm mb-0.5">
+                          <span className="font-medium text-gray-700">{m.name}</span>
+                          <span className="text-gray-500 text-xs">{fmt(m.totalContrib)} · {pct}%</span>
+                        </div>
+                        <div className="w-full bg-gray-100 rounded-full h-2">
+                          <div
+                            className="bg-indigo-500 h-2 rounded-full transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {m.name} contributed {pct}% of total
+                        </p>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -229,7 +312,7 @@ export default function Dashboard({ family, members, expenses, contributions }: 
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
                 >
                   {members.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
+                    <option key={m.id} value={m.id}>{m.name} ({ROLE_LABELS[m.role]})</option>
                   ))}
                 </select>
               </div>
@@ -279,7 +362,7 @@ export default function Dashboard({ family, members, expenses, contributions }: 
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
               >
                 {members.map((m) => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
+                  <option key={m.id} value={m.id}>{m.name} ({ROLE_LABELS[m.role]})</option>
                 ))}
               </select>
             </div>

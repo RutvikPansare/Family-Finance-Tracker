@@ -1,4 +1,4 @@
-import { PrismaClient, ExpenseType } from "@prisma/client";
+import { PrismaClient, ExpenseType, MemberRole } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -14,10 +14,10 @@ async function main() {
       name: "Sharma Family",
       members: {
         create: [
-          { name: "Rajesh" },
-          { name: "Sunita" },
-          { name: "Amit" },
-          { name: "Priya" },
+          { name: "Rajesh", role: MemberRole.primary_earner },
+          { name: "Sunita", role: MemberRole.household_manager },
+          { name: "Amit", role: MemberRole.contributor },
+          { name: "Priya", role: MemberRole.dependent },
         ],
       },
     },

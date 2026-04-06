@@ -16,10 +16,18 @@ model Family {
 model Member {
   id            Int            @id @default(autoincrement())
   name          String
+  role          MemberRole     @default(contributor)
   familyId      Int
   family        Family         @relation(fields: [familyId], references: [id])
   expenses      Expense[]
   contributions Contribution[]
+}
+
+enum MemberRole {
+  primary_earner
+  household_manager
+  contributor
+  dependent
 }
 
 model Expense {
