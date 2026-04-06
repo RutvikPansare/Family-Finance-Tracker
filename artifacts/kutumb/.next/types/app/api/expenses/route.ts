@@ -1,8 +1,8 @@
-// File: /home/runner/workspace/artifacts/kutumb/src/app/api/members/route.ts
-import * as entry from '../../../../../src/app/api/members/route.js'
+// File: /home/runner/workspace/artifacts/kutumb/src/app/api/expenses/route.ts
+import * as entry from '../../../../../src/app/api/expenses/route.js'
 import type { NextRequest } from 'next/server.js'
 
-type TEntry = typeof import('../../../../../src/app/api/members/route.js')
+type TEntry = typeof import('../../../../../src/app/api/expenses/route.js')
 
 type SegmentParams<T extends Object = any> = T extends Record<string, any>
   ? { [K in keyof T]: T[K] extends string ? string | string[] | undefined : never }

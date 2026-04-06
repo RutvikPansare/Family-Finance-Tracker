@@ -20,63 +20,26 @@ async function main() {
           { name: "Priya", role: MemberRole.dependent },
         ],
       },
+      pools: {
+        create: [{ name: "Household" }],
+      },
     },
-    include: { members: true },
+    include: { members: true, pools: true },
   });
+
+  const householdPool = family.pools[0];
 
   const [rajesh, sunita, amit, priya] = family.members;
 
   await prisma.expense.createMany({
     data: [
-      {
-        amount: 3500,
-        category: "Groceries",
-        type: ExpenseType.household,
-        paidById: rajesh.id,
-        note: "Big Bazaar monthly",
-      },
-      {
-        amount: 1200,
-        category: "Electricity",
-        type: ExpenseType.household,
-        paidById: sunita.id,
-        note: "April bill",
-      },
-      {
-        amount: 799,
-        category: "Entertainment",
-        type: ExpenseType.shared,
-        paidById: amit.id,
-        note: "Netflix subscription",
-      },
-      {
-        amount: 25000,
-        category: "Education",
-        type: ExpenseType.personal,
-        paidById: rajesh.id,
-        note: "College fees – Amit",
-      },
-      {
-        amount: 850,
-        category: "Medical",
-        type: ExpenseType.household,
-        paidById: sunita.id,
-        note: "Medicines",
-      },
-      {
-        amount: 650,
-        category: "Groceries",
-        type: ExpenseType.household,
-        paidById: priya.id,
-        note: "Vegetables",
-      },
-      {
-        amount: 999,
-        category: "Internet",
-        type: ExpenseType.household,
-        paidById: amit.id,
-        note: "Broadband bill",
-      },
+      { amount: 3500, category: "Groceries", type: ExpenseType.household, paidById: rajesh.id, poolId: householdPool.id, note: "Big Bazaar monthly" },
+      { amount: 1200, category: "Electricity", type: ExpenseType.household, paidById: sunita.id, poolId: householdPool.id, note: "April bill" },
+      { amount: 799, category: "Entertainment", type: ExpenseType.shared, paidById: amit.id, poolId: householdPool.id, note: "Netflix subscription" },
+      { amount: 25000, category: "Education", type: ExpenseType.personal, paidById: rajesh.id, poolId: householdPool.id, note: "College fees – Amit" },
+      { amount: 850, category: "Medical", type: ExpenseType.household, paidById: sunita.id, poolId: householdPool.id, note: "Medicines" },
+      { amount: 650, category: "Groceries", type: ExpenseType.household, paidById: priya.id, poolId: householdPool.id, note: "Vegetables" },
+      { amount: 999, category: "Internet", type: ExpenseType.household, paidById: amit.id, poolId: householdPool.id, note: "Broadband bill" },
     ],
   });
 

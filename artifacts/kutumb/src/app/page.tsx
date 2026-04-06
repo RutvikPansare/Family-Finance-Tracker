@@ -16,8 +16,16 @@ export default async function Home() {
     orderBy: { id: "asc" },
   });
 
+  const pools = await prisma.pool.findMany({
+    where: { familyId: family?.id },
+    orderBy: { id: "asc" },
+  });
+
   const expenses = await prisma.expense.findMany({
-    include: { paidBy: { select: { id: true, name: true } } },
+    include: {
+      paidBy: { select: { id: true, name: true } },
+      pool: { select: { id: true, name: true } },
+    },
     orderBy: { createdAt: "desc" },
   });
 
@@ -32,6 +40,7 @@ export default async function Home() {
       members={members}
       expenses={expenses}
       contributions={contributions}
+      pools={pools}
     />
   );
 }

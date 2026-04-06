@@ -6,11 +6,11 @@ import type { ExpenseType } from "@prisma/client";
 export async function GET() {
   try {
     const expenses = await prisma.expense.findMany({
-      include: { paidBy: true },
+      include: { paidBy: true, pool: true },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json(expenses);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to fetch expenses" }, { status: 500 });
   }
 }
@@ -18,7 +18,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { amount, category, type, paidById, note } = body;
+    const { amount, category, type, paidById, poolId, note } = body;
 
     if (!amount || !category || !type || !paidById) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -30,14 +30,15 @@ export async function POST(request: NextRequest) {
         category: category.trim(),
         type: type as ExpenseType,
         paidById: parseInt(paidById),
+        poolId: poolId ? parseInt(poolId) : null,
         note: note?.trim() || null,
       },
-      include: { paidBy: true },
+      include: { paidBy: true, pool: true },
     });
 
     revalidatePath("/");
     return NextResponse.json(expense, { status: 201 });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to create expense" }, { status: 500 });
   }
 }

@@ -11,6 +11,7 @@ model Family {
   id      Int      @id @default(autoincrement())
   name    String
   members Member[]
+  pools   Pool[]
 }
 
 model Member {
@@ -30,6 +31,14 @@ enum MemberRole {
   dependent
 }
 
+model Pool {
+  id       Int       @id @default(autoincrement())
+  name     String
+  familyId Int
+  family   Family    @relation(fields: [familyId], references: [id])
+  expenses Expense[]
+}
+
 model Expense {
   id        Int         @id @default(autoincrement())
   amount    Float
@@ -37,6 +46,8 @@ model Expense {
   type      ExpenseType
   paidById  Int
   paidBy    Member      @relation(fields: [paidById], references: [id])
+  poolId    Int?
+  pool      Pool?       @relation(fields: [poolId], references: [id])
   note      String?
   createdAt DateTime    @default(now())
 }
