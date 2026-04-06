@@ -22,8 +22,10 @@ interface ExpenseCardProps {
 
 export function ExpenseCard({ expense, onDelete, showDelete = true }: ExpenseCardProps) {
   const colors = useColors();
-  const { getMemberName } = useApp();
+  const { getMemberName, getPoolName } = useApp();
   const scale = useRef(new Animated.Value(1)).current;
+
+  const poolName = expense.poolId ? getPoolName(expense.poolId) : null;
 
   const handlePress = () => {
     Animated.sequence([
@@ -44,18 +46,12 @@ export function ExpenseCard({ expense, onDelete, showDelete = true }: ExpenseCar
         onPress={handlePress}
         style={[
           styles.card,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-          },
+          { backgroundColor: colors.card, borderColor: colors.border },
         ]}
       >
         <CategoryIcon category={expense.category} size={20} />
         <View style={styles.content}>
-          <Text
-            style={[styles.title, { color: colors.foreground }]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
             {expense.title}
           </Text>
           <View style={styles.meta}>
@@ -71,14 +67,29 @@ export function ExpenseCard({ expense, onDelete, showDelete = true }: ExpenseCar
               {formatDate(expense.date)}
             </Text>
           </View>
-          {expense.note ? (
-            <Text
-              style={[styles.note, { color: colors.mutedForeground }]}
-              numberOfLines={1}
-            >
-              {expense.note}
-            </Text>
-          ) : null}
+          <View style={styles.tags}>
+            {poolName ? (
+              <View
+                style={[
+                  styles.poolTag,
+                  { backgroundColor: colors.secondary, borderColor: colors.border },
+                ]}
+              >
+                <Feather name="layers" size={9} color={colors.primary} />
+                <Text style={[styles.poolTagText, { color: colors.primary }]}>
+                  {poolName}
+                </Text>
+              </View>
+            ) : null}
+            {expense.note ? (
+              <Text
+                style={[styles.note, { color: colors.mutedForeground }]}
+                numberOfLines={1}
+              >
+                {expense.note}
+              </Text>
+            ) : null}
+          </View>
         </View>
         <View style={styles.right}>
           <Text style={[styles.amount, { color: colors.foreground }]}>
@@ -109,10 +120,7 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 10,
   },
-  content: {
-    flex: 1,
-    gap: 3,
-  },
+  content: { flex: 1, gap: 3 },
   title: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
@@ -133,6 +141,25 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: "#8B6A5680",
   },
+  tags: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+  },
+  poolTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  poolTagText: {
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
+  },
   note: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
@@ -146,7 +173,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Inter_700Bold",
   },
-  deleteBtn: {
-    padding: 2,
-  },
+  deleteBtn: { padding: 2 },
 });

@@ -21,12 +21,13 @@ import type { Category } from "@/context/AppContext";
 export default function AddExpenseScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { addExpense, members } = useApp();
+  const { addExpense, members, pools } = useApp();
 
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<Category>("groceries");
   const [paidBy, setPaidBy] = useState(members[0]?.id ?? "");
+  const [poolId, setPoolId] = useState(pools[0]?.id ?? "");
   const [note, setNote] = useState("");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -48,6 +49,7 @@ export default function AddExpenseScreen() {
       amount: parsed,
       category,
       paidBy,
+      poolId: poolId || undefined,
       date: new Date().toISOString(),
       note: note.trim() || undefined,
     });
@@ -73,14 +75,10 @@ export default function AddExpenseScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.heading, { color: colors.foreground }]}>
-          Add Expense
-        </Text>
+        <Text style={[styles.heading, { color: colors.foreground }]}>Add Expense</Text>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>
-            Title
-          </Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Title</Text>
           <TextInput
             style={inputStyle}
             value={title}
@@ -92,9 +90,7 @@ export default function AddExpenseScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>
-            Amount (₹)
-          </Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Amount (₹)</Text>
           <TextInput
             style={inputStyle}
             value={amount}
@@ -107,9 +103,7 @@ export default function AddExpenseScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>
-            Category
-          </Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Category</Text>
           <View style={styles.grid}>
             {ALL_CATEGORIES.map((cat) => {
               const selected = category === cat;
@@ -133,9 +127,7 @@ export default function AddExpenseScreen() {
                   <Text
                     style={[
                       styles.catChipText,
-                      {
-                        color: selected ? colors.primary : colors.mutedForeground,
-                      },
+                      { color: selected ? colors.primary : colors.mutedForeground },
                     ]}
                   >
                     {CATEGORY_LABELS[cat]}
@@ -146,10 +138,51 @@ export default function AddExpenseScreen() {
           </View>
         </View>
 
+        {/* Pool selector */}
+        {pools.length > 0 && (
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.mutedForeground }]}>Pool</Text>
+            <View style={styles.memberRow}>
+              {pools.map((p) => {
+                const selected = poolId === p.id;
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setPoolId(p.id);
+                    }}
+                    style={[
+                      styles.memberChip,
+                      {
+                        backgroundColor: selected ? colors.primary : colors.card,
+                        borderColor: selected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    activeOpacity={0.7}
+                  >
+                    <Feather
+                      name="layers"
+                      size={13}
+                      color={selected ? colors.primaryForeground : colors.mutedForeground}
+                    />
+                    <Text
+                      style={[
+                        styles.memberChipText,
+                        { color: selected ? colors.primaryForeground : colors.foreground },
+                      ]}
+                    >
+                      {p.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         <View style={styles.field}>
-          <Text style={[styles.label, { color: colors.mutedForeground }]}>
-            Paid By
-          </Text>
+          <Text style={[styles.label, { color: colors.mutedForeground }]}>Paid By</Text>
           <View style={styles.memberRow}>
             {members.map((m) => {
               const selected = paidBy === m.id;
@@ -234,20 +267,14 @@ export default function AddExpenseScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scroll: {
-    paddingHorizontal: 20,
-  },
+  container: { flex: 1 },
+  scroll: { paddingHorizontal: 20 },
   heading: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
     marginBottom: 24,
   },
-  field: {
-    marginBottom: 20,
-  },
+  field: { marginBottom: 20 },
   label: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
